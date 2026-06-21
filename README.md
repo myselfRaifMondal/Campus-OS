@@ -50,6 +50,8 @@ npm run dev
 
 Before the first run, execute `supabase/migrations/0001_campus_os.sql` in the **Supabase SQL Editor**. Then configure Email and Google providers in Supabase Auth.
 
+The landing, pricing and authentication pages can render without credentials, but signing in and all private app routes require `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Find both in your Supabase project's API settings, add them to `.env.local`, and restart `npm run dev` after changing environment variables.
+
 ## Validation commands
 
 ```bash
