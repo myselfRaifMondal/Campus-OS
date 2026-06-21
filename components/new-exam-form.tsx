@@ -1,0 +1,8 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+export function NewExamForm(){
+  const router=useRouter(),[title,setTitle]=useState(""),[date,setDate]=useState(""),[target,setTarget]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState<string|null>(null);
+  async function submit(e:React.FormEvent){e.preventDefault();setLoading(true);setError(null);const res=await fetch("/api/exams",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,examDate:date,targetScore:target||null})}),data=await res.json();setLoading(false);if(!res.ok)return setError(data.error??"Could not create exam.");router.push(`/exams/${data.exam.id}`);router.refresh();}
+  return <div className="card" style={{maxWidth:720}}><form onSubmit={submit}><div className="grid two"><div className="field"><label>Exam name</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Semester 6 — Data Warehousing" required/></div><div className="field"><label>Exam date</label><input type="date" value={date} min={new Date().toISOString().slice(0,10)} onChange={e=>setDate(e.target.value)} required/></div></div><div className="field"><label>Optional target</label><input value={target} onChange={e=>setTarget(e.target.value)} placeholder="Example: 85%, distinction, AIR target"/></div><div className="notice" style={{marginTop:18}}>Next: upload a syllabus, review what Campus OS understands, set availability, then create an adaptive plan.</div>{error&&<div className="error">{error}</div>}<button className="btn primary" style={{marginTop:18}} disabled={loading}>{loading?"Creating…":"Create exam →"}</button></form></div>
+}

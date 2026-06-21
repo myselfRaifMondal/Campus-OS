@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireApiUser } from "@/lib/auth";
+const schema=z.object({fullName:z.string().min(1).max(100),timezone:z.string().min(1).max(100),emailEnabled:z.boolean(),pushEnabled:z.boolean(),whatsappEnabled:z.boolean(),smsEnabled:z.boolean()});
+export async function POST(request:Request){try{const {supabase,user}=await requireApiUser(),input=schema.parse(await request.json());const [{error:profileError},{error:prefError}]=await Promise.all([supabase.from("profiles").update({full_name:input.fullName,timezone:input.timezone}).eq("id",user.id),supabase.from("notification_preferences").upsert({user_id:user.id,email_enabled:input.emailEnabled,push_enabled:input.pushEnabled,whatsapp_enabled:input.whatsappEnabled,sms_enabled:input.smsEnabled,updated_at:new Date().toISOString()},{onConflict:"user_id"})]);if(profileError)throw profileError;if(prefError)throw prefError;return NextResponse.json({ok:true});}catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not save settings."},{status:400});}}

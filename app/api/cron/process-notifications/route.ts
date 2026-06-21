@@ -1,0 +1,6 @@
+import { NextResponse,type NextRequest } from "next/server";
+import { env } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendQueuedNotification } from "@/lib/notifications";
+const allowed=(req:NextRequest)=>req.headers.get("authorization")===`Bearer ${env.CRON_SECRET}`||Boolean(req.headers.get("x-vercel-cron"));
+export async function GET(request:NextRequest){if(!allowed(request))return NextResponse.json({error:"Unauthorized"},{status:401});const admin=createAdminClient(),{data:items,error}=await admin.from("notification_queue").select("*").eq("status","queued").lte("send_at",new Date().toISOString()).limit(50);if(error)return NextResponse.json({error:error.message},{status:500});let sent=0,failed=0;for(const item of items??[]){try{await sendQueuedNotification(item as any);await admin.from("notification_queue").update({status:"sent",sent_at:new Date().toISOString()}).eq("id",item.id);await admin.from("notification_logs").insert({user_id:item.user_id,channel:item.channel,title:item.title,status:"sent",queue_id:item.id});sent++;}catch(error){await admin.from("notification_queue").update({status:"failed",failure_reason:error instanceof Error?error.message:"unknown"}).eq("id",item.id);failed++;}}return NextResponse.json({ok:true,sent,failed});}

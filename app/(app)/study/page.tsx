@@ -1,0 +1,4 @@
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { TaskList } from "@/components/task-list";
+export default async function Study(){const user=await requireUser(),supabase=await createClient();const {data:tasks}=await supabase.from("study_tasks").select("id,title,scheduled_date,duration_minutes,task_type,status,priority,topic_id").eq("user_id",user.id).in("status",["todo","in_progress","missed"]).order("scheduled_date").limit(80);return <><div className="app-top"><div><div className="eyebrow">Your execution queue</div><h1>Study tasks.</h1><p>Complete what matters, then recover anything that did not happen.</p></div></div><section className="card">{tasks?.length?<TaskList initialTasks={tasks as any}/>:<div className="empty">Tasks appear after you generate a study plan.</div>}</section></>}

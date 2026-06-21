@@ -1,0 +1,5 @@
+import { NextResponse,type NextRequest } from "next/server";
+import { env } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+const allowed=(req:NextRequest)=>req.headers.get("authorization")===`Bearer ${env.CRON_SECRET}`||Boolean(req.headers.get("x-vercel-cron"));
+export async function GET(request:NextRequest){if(!allowed(request))return NextResponse.json({error:"Unauthorized"},{status:401});const admin=createAdminClient(),{data:files,error}=await admin.from("syllabus_files").select("id,storage_path,user_id").is("deleted_at",null).lte("delete_after",new Date().toISOString()).limit(100);if(error)return NextResponse.json({error:error.message},{status:500});let deleted=0;for(const file of files??[]){const result=await admin.storage.from("syllabus-uploads").remove([file.storage_path]);if(!result.error){await admin.from("syllabus_files").update({deleted_at:new Date().toISOString(),storage_path:null}).eq("id",file.id);await admin.from("audit_logs").insert({user_id:file.user_id,event_type:"storage.raw_upload_deleted",metadata:{fileId:file.id}});deleted++;}}return NextResponse.json({ok:true,deleted});}

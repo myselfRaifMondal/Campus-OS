@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+export async function POST(){try{const {supabase,user}=await requireApiUser(),admin=createAdminClient();const {data:files,error}=await supabase.from("syllabus_files").select("storage_path").eq("user_id",user.id).not("storage_path","is",null);if(error)throw error;const paths=(files??[]).map(f=>f.storage_path).filter(Boolean) as string[];if(paths.length){const removal=await admin.storage.from("syllabus-uploads").remove(paths);if(removal.error)throw removal.error;}const {error:deleteError}=await admin.auth.admin.deleteUser(user.id);if(deleteError)throw deleteError;return NextResponse.json({ok:true});}catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not delete account."},{status:400});}}
